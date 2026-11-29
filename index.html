@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; font-src 'self' data:">
+  <title>NEXUS — AI 加密量化指挥台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./auth.css">
+  <link rel="stylesheet" href="./mobile.css">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.34 5.66M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 1-3 3h12a3 3 0 1 1-3-3v12a3 3 0 1 1 3-3H6a3 3 0 1 1 3 3V6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M19.4 13.4a7.9 7.9 0 0 0 0-2.8l2-1.5-2-3.4-2.4 1a8 8 0 0 0-2.4-1.4L14.3 2h-4.6l-.3 2.7a8 8 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.5a7.9 7.9 0 0 0 0 2.8l-2 1.5 2 3.4 2.4-1a8 8 0 0 0 2.4 1.4l.3 2.7h4.6l.3-2.7a8 8 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z" fill="currentColor"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h7l-1 8 8-12h-7l1-8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.8 8.4 7 10 4.2-1.6 7-5.6 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h3l2-6 4 12 3-8 2 4h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-contract" viewBox="0 0 24 24"><path d="M4 7h7M4 12h12M4 17h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 4v16M13 7l3-3 3 3M13 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5M12 17.2v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 8h15M15 12h5v4h-5a2 2 0 0 1 0-4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m18.5 15 .7 2.3 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.3Z" fill="currentColor" opacity=".72"/></symbol>
+  </svg>
+
+  <div class="auth-layer" id="authLayer" hidden>
+    <div class="auth-grid" aria-hidden="true"></div>
+    <form class="auth-card" id="authForm">
+      <div class="auth-brand">
+        <div class="auth-mark">N</div>
+        <div><strong>NEXUS QUANT</strong><small>SECURE COMMAND SESSION</small></div>
+      </div>
+      <h2>连接指挥台</h2>
+      <p class="auth-copy">输入服务端 <code>server.admin_token</code>。同源部署写入 HttpOnly 会话 Cookie；Vercel 跨域部署只保存在当前标签页 sessionStorage，不写入 URL。</p>
+      <label class="auth-label" for="authToken">ADMIN TOKEN</label>
+      <input class="auth-input" id="authToken" type="password" autocomplete="current-password" spellcheck="false" placeholder="至少 16 位">
+      <div class="auth-actions">
+        <button class="auth-secondary" id="authLocal" type="button" hidden>本机无令牌</button>
+        <button class="auth-primary" id="authSubmit" type="submit">进入指挥台</button>
+      </div>
+      <p class="auth-error" id="authError" hidden></p>
+      <p class="auth-hint">仅监听 127.0.0.1 且未配置 admin_token 时可使用“本机无令牌”。远程访问必须通过 TLS 和管理令牌。</p>
+      <div class="auth-foot"><i></i><span>HTTPONLY COOKIE / BEARER TOKEN · 12H</span></div>
+    </form>
+  </div>
+
+  <div class="boot-screen" id="bootScreen">
+    <div class="boot-mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M12 28V12l16 16V12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="28" cy="12" r="2.2" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="boot-word">NEXUS</div>
+    <div class="boot-line"><span></span></div>
+    <div class="boot-copy">正在连接 Binance 并初始化策略矩阵</div>
+  </div>
+
+  <div class="app-shell">
+    <header class="titlebar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="12" fill="#11170f" stroke="#2b3925" stroke-width="1.5"/>
+            <path d="M12 28V12l16 16V12" fill="none" stroke="#c9f56b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="29.5" cy="10.5" r="2" fill="#c9f56b"/>
+          </svg>
+        </div>
+        <div class="brand-type">
+          <strong>NEXUS</strong>
+          <span>QUANT OS</span>
+        </div>
+        <span class="brand-divider"></span>
+        <div class="product-name">AI 加密量化指挥台<small>MARKET COMMAND</small></div>
+      </div>
+
+      <div class="titlebar-center">
+        <div class="live-pill" id="connectionPill"><i></i><span id="connectionText">连接中</span></div>
+        <div class="latency-label"><span>API</span><b id="latencyTop">—</b> ms</div>
+        <span class="titlebar-sep"></span>
+        <div class="session-clock"><b id="clock">--:--:--</b><span>Asia/Shanghai</span></div>
+      </div>
+
+      <div class="titlebar-actions">
+        <button class="auto-trigger" id="autoTrigger" type="button" title="打开 DeepSeek AI 自动量化台" aria-label="打开 AI 自动量化台">
+          <svg class="icon"><use href="#i-spark"></use></svg>
+          <span>AI 自动</span>
+          <em id="autoModeBadge">OFF</em>
+        </button>
+        <button class="trade-trigger" id="tradeTrigger" type="button" title="打开 USDⓈ-M 合约执行台" aria-label="打开合约执行台">
+          <svg class="icon"><use href="#i-contract"></use></svg>
+          <span>合约账户</span>
+          <em id="futuresModeBadge">TESTNET</em>
+        </button>
+        <button class="command-trigger" id="commandTrigger" type="button">
+          <svg class="icon"><use href="#i-command"></use></svg>
+          <span>指令台</span><kbd>⌘ K</kbd>
+        </button>
+        <button class="icon-button" id="soundToggle" type="button" title="开平仓声音提示已开启" aria-label="开平仓声音提示已开启" aria-pressed="true">
+          <svg class="icon"><use href="#i-wave"></use></svg>
+        </button>
+        <button class="icon-button" id="pauseButton" type="button" title="暂停自动扫描" aria-label="暂停自动扫描">
+          <svg class="icon"><use href="#i-pause"></use></svg>
+        </button>
+        <button class="settings-trigger" id="settingsTrigger" hidden type="button" title="系统设置" aria-label="打开系统设置">
+          <svg class="icon"><use href="#i-settings"></use></svg>
+        </button>
+        <div class="operator-avatar" title="本地研究模式">S<span></span></div>
+      </div>
+    </header>
+
+    <div class="ticker-rail" aria-label="市场快照">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+
+    <main class="workspace">
+      <aside class="left-rail">
+        <div class="rail-heading">
+          <div>
+            <span class="section-kicker">STRATEGY MATRIX</span>
+            <h2>策略矩阵</h2>
+          </div>
+          <span class="rail-badge"><i></i>6 / 6</span>
+        </div>
+        <div class="strategy-list" id="strategyList"></div>
+        <div class="rail-engine">
+          <div class="engine-scan"><span class="mini-scanner"></span><span>引擎同步中</span><b id="engineScan">#—</b></div>
+          <span class="engine-copy">LOCAL QUANT ENGINE</span>
+        </div>
+      </aside>
+
+      <section class="center-stage">
+        <article class="panel hero-panel">
+          <div class="hero-glow"></div>
+          <div class="hero-grid-lines"></div>
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="live-dot"></span> AUTONOMOUS SCAN <span>/</span> <span id="scanStatus">运行中</span></div>
+            <h1>AI 加密<span>量化指挥台</span></h1>
+            <p>六套策略同时盯盘，把结构、量能与风险压缩成一次裁决。</p>
+            <div class="hero-controls">
+              <button class="primary-button" id="scanButton" type="button">
+                <svg class="icon"><use href="#i-refresh"></use></svg>
+                <span>立即扫描</span>
+              </button>
+              <div class="interval-tabs" id="intervalTabs" role="tablist" aria-label="K 线周期">
+                <button type="button" data-interval="5m" class="active">5m</button>
+                <button type="button" data-interval="15m">15m</button>
+                <button type="button" data-interval="30m">30m</button>
+                <button type="button" data-interval="1h">1H</button>
+                <button type="button" data-interval="4h">4H</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-counter">
+            <div class="counter-label">本轮特征扫描 <span>FEATURES</span></div>
+            <div class="counter-value" id="scanCount">—</div>
+            <div class="counter-caption"><span id="scanCaption">6 策略 × 收盘 K 线</span><b id="scanId">SCAN #—</b></div>
+            <div class="counter-track"><span id="scanProgress"></span></div>
+          </div>
+
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span>候选信号</span>
+              <strong id="statSignals">—</strong>
+              <em class="tag-lime">LIVE</em>
+            </div>
+            <div class="hero-stat">
+              <span>确认结构</span>
+              <strong id="statConfirmed">—</strong>
+              <em id="statBreadth">广度 —</em>
+            </div>
+            <div class="hero-stat">
+              <span>平均评分</span>
+              <strong id="statAvg">—</strong>
+              <em>6 STRATEGIES</em>
+            </div>
+          </div>
+          <div class="hero-corner-label">POWERED BY BINANCE PUBLIC MARKET DATA</div>
+        </article>
+
+        <article class="panel flow-panel">
+          <div class="panel-heading compact">
+            <div class="heading-block">
+              <span class="section-kicker">SIGNAL FLOW</span>
+              <h3>策略链路</h3>
+            </div>
+            <div class="heading-tools">
+              <span class="soft-pill"><i></i>并行扫描</span>
+              <span class="flow-range">PIPELINE 01 — 06</span>
+            </div>
+          </div>
+          <div class="strategy-flow" id="strategyFlow"></div>
+          <div class="flow-footer">
+            <span>候选池 <b id="flowPool">—</b></span>
+            <span>确认 <b id="flowConfirmed">—</b></span>
+            <span>观察 <b id="flowWatching">—</b></span>
+            <span>全量触发 <b id="flowTotal">—</b></span>
+            <span class="flow-average">AVG SCORE <b id="flowAvg">—</b></span>
+          </div>
+        </article>
+
+        <div class="center-split">
+          <article class="panel signals-panel">
+            <div class="panel-heading">
+              <div class="heading-block">
+                <span class="section-kicker">OPPORTUNITY STREAM</span>
+                <h3>AI 机会流</h3>
+              </div>
+              <div class="filter-tabs" id="signalTabs">
+                <button class="active" type="button" data-filter="all">全部</button>
+                <button type="button" data-filter="trigger">确认</button>
+                <button type="button" data-filter="watch">观察</button>
+              </div>
+            </div>
+            <div class="signal-table-head">
+              <span>#</span>
+              <span>标的</span>
+              <span>触发策略</span>
+              <span>AI 评分</span>
+              <span>24H</span>
+              <span></span>
+            </div>
+            <div class="signal-list" id="signalList"></div>
+            <div class="panel-footnote">
+              <span><svg class="icon"><use href="#i-shield"></use></svg>评分仅用于研究筛选，不构成投资建议</span>
+              <span id="signalCountLabel">— 条结构</span>
+            </div>
+          </article>
+
+          <article class="panel factor-panel" id="factorPanel">
+            <div class="panel-heading">
+              <div class="heading-block">
+                <span class="section-kicker">FACTOR DECOMPOSITION</span>
+                <h3>AI 因子拆解</h3>
+              </div>
+              <div class="factor-head-actions">
+                <button class="factor-trade-mini" id="factorTradeButton" hidden type="button" title="将当前信号带入合约执行台">
+                  <svg class="icon"><use href="#i-contract"></use></svg>
+                  <span>下单</span>
+                </button>
+                <span class="engine-chip"><span>Q</span> QUANT</span>
+              </div>
+            </div>
+            <div class="factor-body" id="factorBody">
+              <div class="factor-empty">选择一个信号查看因子拆解</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <aside class="right-rail">
+        <article class="panel radar-panel">
+          <div class="panel-heading">
+            <div class="heading-block">
+              <span class="section-kicker">MARKET RADAR</span>
+              <h3>市场雷达</h3>
+            </div>
+            <div class="radar-tools">
+              <span class="radar-count" id="radarCount">— / 12</span>
+              <svg class="icon"><use href="#i-wave"></use></svg>
+            </div>
+          </div>
+          <div class="market-head"><span>标的</span><span>走势</span><span>最新价</span><span>24H</span></div>
+          <div class="market-list" id="marketList"></div>
+          <div class="radar-footer">
+            <span><i class="up-dot"></i><b id="breadthMini">—</b> 上涨</span>
+            <span>BTC 相关性中位数 <b id="corrMedian">—</b></span>
+          </div>
+        </article>
+
+        <article class="panel insight-panel">
+          <div class="panel-heading">
+            <div class="heading-block">
+              <span class="section-kicker">AI MARKET BRIEF</span>
+              <h3>本轮研判</h3>
+            </div>
+            <span class="brief-badge" id="briefBadge">—</span>
+          </div>
+          <div class="brief-body">
+            <div class="brief-signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <h4 id="briefTitle">等待行情接入</h4>
+            <p id="briefBody">正在读取 Binance 公共行情并计算六套策略。</p>
+            <div class="brief-chips" id="briefChips"></div>
+            <div class="breadth-bar">
+              <div class="breadth-labels"><span>空头</span><span>市场广度</span><span>多头</span></div>
+              <div class="breadth-track"><span id="briefBreadthMarker"></span></div>
+            </div>
+            <div class="brief-next" id="briefNext"></div>
+          </div>
+          <div class="brief-footer"><span>LOCAL QUANT ENGINE</span><span>非投资建议</span></div>
+        </article>
+
+        <article class="panel log-panel">
+          <div class="panel-heading">
+            <div class="heading-block">
+              <span class="section-kicker">DECISION LOG</span>
+              <h3>决策记录</h3>
+            </div>
+            <span class="terminal-live"><i></i>LIVE</span>
+          </div>
+          <div class="terminal" id="terminal" aria-live="polite"></div>
+          <form class="command-form" id="commandForm" autocomplete="off">
+            <span class="prompt">›</span>
+            <input id="commandInput" type="text" placeholder="输入指令：scan / risk / btc / help" aria-label="输入指令" spellcheck="false">
+            <kbd>↵</kbd>
+          </form>
+        </article>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <div class="status-left">
+        <span class="status-live"><i></i>BINANCE USDⓈ-M</span>
+        <span class="status-sep"></span>
+        <span>延迟 <b id="latencyBottom">—</b> ms</span>
+        <span>更新 <b id="lastUpdated">—</b></span>
+        <span>来源 <b id="dataSource">—</b></span>
+      </div>
+      <div class="status-right">
+        <span class="keyboard-hint"><kbd>⌘</kbd><kbd>K</kbd> 指令台</span>
+        <span class="status-sep"></span>
+        <span id="tradingFooter">AI 自动交易 · 手动下单已停用</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="trade-backdrop" id="tradeBackdrop" hidden></div>
+  <aside class="trade-sheet" id="tradeSheet" role="dialog" aria-modal="true" aria-labelledby="tradeTitle" aria-hidden="true">
+    <header class="trade-sheet-head">
+      <div>
+        <span class="section-kicker">FUTURES ACCOUNT</span>
+        <h2 id="tradeTitle">合约账户</h2>
+      </div>
+      <div class="trade-head-actions">
+        <span class="trade-mode-pill" id="tradeModePill"><i></i><span id="tradeModeText">TESTNET</span></span>
+        <button class="trade-close" id="tradeClose" type="button" aria-label="关闭合约执行台">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="trade-scroll">
+      <div class="trade-notice" id="tradeNotice">
+        <svg class="icon"><use href="#i-alert"></use></svg>
+        <span>正在读取合约配置…</span>
+      </div>
+
+      <div class="trade-result" id="tradeResult" hidden></div>
+
+      <section class="trade-account-grid" aria-label="合约账户">
+        <div class="trade-account-cell"><span>可用保证金</span><b id="accountAvailable">—</b><em>USDT</em></div>
+        <div class="trade-account-cell"><span>钱包余额</span><b id="accountWallet">—</b><em>USDT</em></div>
+        <div class="trade-account-cell"><span>未实现盈亏</span><b id="accountPnl">—</b><em>USDT</em></div>
+        <div class="trade-account-cell"><span>当前持仓</span><b id="accountPositions">—</b><em>POSITIONS</em></div>
+      </section>
+
+      <section class="trade-form-section">
+        <div class="trade-section-head">
+          <div><span class="section-kicker">ORDER TICKET</span><h3>开仓票据</h3></div>
+          <span class="trade-type-label">MARKET · ISOLATED</span>
+        </div>
+
+        <div class="trade-symbol-line">
+          <label class="trade-field trade-symbol-field">
+            <span>合约标的</span>
+            <select id="tradeSymbol"></select>
+          </label>
+          <div class="trade-mark-box">
+            <span>MARK PRICE</span>
+            <b id="tradeMarkPrice">—</b>
+          </div>
+        </div>
+
+        <div class="side-switch" id="tradeSide">
+          <button type="button" data-side="LONG" class="active"><span>做多</span><em>LONG</em></button>
+          <button type="button" data-side="SHORT"><span>做空</span><em>SHORT</em></button>
+        </div>
+
+        <div class="trade-field-grid">
+          <label class="trade-field">
+            <span>保证金</span>
+            <div class="trade-input-wrap">
+              <input id="tradeMargin" type="number" min="5" step="1" value="20" inputmode="decimal">
+              <em>USDT</em>
+            </div>
+          </label>
+          <label class="trade-field">
+            <span>杠杆 <b id="tradeLeverageValue">3x</b></span>
+            <div class="trade-range-wrap">
+              <input id="tradeLeverage" type="range" min="1" max="5" step="1" value="3">
+              <div class="range-marks"><span>1x</span><span>MAX <b id="tradeMaxLeverage">5x</b></span></div>
+            </div>
+          </label>
+        </div>
+
+        <div class="trade-estimates">
+          <span>名义价值 <b id="tradeNotional">—</b></span>
+          <span>预估数量 <b id="tradeQty">—</b></span>
+          <span>风险上限 <b id="tradeMaxRisk">—</b></span>
+        </div>
+
+        <div class="trade-field-grid trade-stop-grid">
+          <label class="trade-field">
+            <span>止损价 <em>必填</em></span>
+            <input id="tradeStop" type="number" step="any" inputmode="decimal" placeholder="保护性止损价">
+          </label>
+          <label class="trade-field">
+            <span>止盈价 <em>选填</em></span>
+            <input id="tradeTp" type="number" step="any" inputmode="decimal" placeholder="可选目标价">
+          </label>
+        </div>
+
+        <div class="trade-risk-line">
+          <div><span>最大亏损</span><b id="tradeRisk">—</b></div>
+          <div><span>风险 / 保证金</span><b id="tradeRiskPct">—</b></div>
+          <div><span>预估手续费</span><b id="tradeFee">—</b></div>
+        </div>
+
+        <p class="trade-error" id="tradeError" hidden></p>
+        <button class="trade-preview" id="tradePreviewBtn" type="button">生成订单票据</button>
+        <p class="trade-hint" id="tradeHint">服务端会重新计算数量、白名单、名义价值和风险上限；票据 45 秒内有效。</p>
+
+        <div class="trade-ticket" id="tradeTicket" hidden>
+          <div class="trade-ticket-head">
+            <span>ORDER TICKET · <b id="ticketId">—</b></span>
+            <b id="ticketExpiry">45s</b>
+          </div>
+          <div class="trade-ticket-main">
+            <span class="ticket-side" id="ticketSide">LONG</span>
+            <div><strong id="ticketSymbol">BTCUSDT</strong><span id="ticketQty">—</span></div>
+            <div class="ticket-entry"><span>ENTRY</span><b id="ticketEntry">—</b></div>
+          </div>
+          <div class="trade-ticket-grid">
+            <div><span>止损</span><b id="ticketStop">—</b></div>
+            <div><span>止盈</span><b id="ticketTakeProfit">—</b></div>
+            <div><span>最大亏损</span><b id="ticketRisk">—</b></div>
+            <div><span>保证金 / 杠杆</span><b id="ticketMargin">—</b></div>
+          </div>
+          <div class="ticket-warnings" id="ticketWarnings"></div>
+          <label class="ticket-ack">
+            <input id="ticketAck" type="checkbox">
+            <span>我已核对方向、数量与止损，理解市价滑点及强平风险。</span>
+          </label>
+          <button class="trade-confirm" id="ticketConfirm" type="button" disabled>确认测试网下单</button>
+          <p class="ticket-blocked" id="ticketBlocked" hidden></p>
+        </div>
+      </section>
+
+      <section class="trade-positions-section">
+        <div class="trade-section-head">
+          <div><span class="section-kicker">OPEN POSITIONS</span><h3>当前持仓</h3></div>
+          <span class="trade-position-count" id="tradePositionCount">0</span>
+        </div>
+        <div class="trade-positions" id="tradePositionList">
+          <div class="trade-empty"><span>NO POSITION</span><p>执行台当前没有检测到合约持仓。</p></div>
+        </div>
+      </section>
+
+      <section class="trade-api-note">
+        <svg class="icon"><use href="#i-shield"></use></svg>
+        <p>服务端签名 · <code>POST /api/futures/order</code> · API Secret 不进入浏览器。默认逐仓、止损必填、单向持仓；平仓成交后再撤销该交易对剩余挂单。配置方式：<code>cp .env.example .env</code> → 填入测试网 Key / Secret → 重启。</p>
+      </section>
+    </div>
+  </aside>
+
+  <div class="auto-backdrop" id="autoBackdrop" hidden></div>
+  <aside class="auto-sheet" id="autoSheet" role="dialog" aria-modal="true" aria-labelledby="autoTitle" aria-hidden="true">
+    <header class="auto-sheet-head">
+      <div>
+        <span class="section-kicker">DEEPSEEK · AUTONOMOUS DESK</span>
+        <h2 id="autoTitle">AI 自动量化台</h2>
+      </div>
+      <div class="auto-head-actions">
+        <span class="auto-provider-pill" id="autoProviderPill"><i></i><span id="autoProviderText">DEEPSEEK · OFF</span></span>
+        <button class="trade-close" id="autoClose" type="button" aria-label="关闭 AI 自动量化台">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="auto-scroll">
+      <div class="auto-notice" id="autoNotice">
+        <svg class="icon"><use href="#i-alert"></use></svg>
+        <span>正在读取 DeepSeek 与自动交易配置…</span>
+      </div>
+
+      <section class="auto-metrics" aria-label="自动交易状态">
+        <div class="auto-metric"><span>AUTOPILOT</span><b id="autoRunState">OFF</b><em id="autoModeLabel">TESTNET</em></div>
+        <div class="auto-metric"><span>MODEL</span><b id="autoModel">deepseek-chat</b><em id="autoKeyLabel">未配置</em></div>
+        <div class="auto-metric"><span>TODAY / MAX</span><b id="autoTrades">0 / 4</b><em>AUTO TRADES</em></div>
+        <div class="auto-metric"><span>NEXT ANALYSIS</span><b id="autoNextRun">—</b><em id="autoIntervalLabel">EVERY 300s</em></div>
+      </section>
+
+      <div class="auto-layout">
+        <section class="auto-analysis-card">
+          <div class="auto-section-head">
+            <div><span class="section-kicker">DEEPSEEK DECISION</span><h3>AI 分析</h3></div>
+            <button class="auto-analyze" id="autoAnalyze" type="button">
+              <svg class="icon"><use href="#i-spark"></use></svg>
+              <span>立即分析</span>
+            </button>
+          </div>
+          <div class="auto-decision" id="autoDecision">
+            <div class="auto-empty">
+              <span>NO ANALYSIS YET</span>
+              <p>接入 DeepSeek 后可分析持仓、仓位、策略信号与下单条件。</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="auto-control-card">
+          <div class="auto-control-status">
+            <span class="section-kicker">AUTOPILOT CONTROL</span>
+            <b id="autoControlState">OFF</b>
+            <p id="autoControlCopy">自动交易默认关闭。启动后仍会经过服务端硬风控与订单票据校验。</p>
+          </div>
+          <button class="auto-toggle" id="autoToggle" type="button" disabled>启动自动交易</button>
+          <button class="auto-run" id="autoRunOnce" type="button" disabled>执行一轮分析</button>
+          <button class="auto-run auto-sync" id="autoSync" type="button" disabled>同步账户持仓</button>
+          <button class="auto-panic" id="autoPanic" type="button" disabled>紧急停止并平仓</button>
+          <div class="auto-limit-grid">
+            <div><span>单笔保证金上限</span><b id="autoMaxMargin">—</b></div>
+            <div><span>杠杆上限</span><b id="autoMaxLeverage">—</b></div>
+            <div><span>最低置信度</span><b id="autoMinConfidence">—</b></div>
+            <div><span>单轮动作</span><b id="autoMaxActions">—</b></div>
+          </div>
+          <p class="auto-control-note">停止 AUTOPILOT 不会自动平仓；已有仓位保留保护止损，请手动核对。每轮最多执行 2 个动作。</p>
+        </aside>
+      </div>
+
+      <section class="auto-position-section">
+        <div class="auto-section-head">
+          <div><span class="section-kicker">AUTO-MANAGED POSITIONS</span><h3>自动仓位</h3></div>
+          <span class="auto-count" id="autoPositionCount">0</span>
+        </div>
+        <div class="auto-positions" id="autoPositionList">
+          <div class="auto-empty small"><span>NO AUTO POSITION</span><p>自动开仓后会在这里跟踪，手动仓位不会被自动平仓。</p></div>
+        </div>
+      </section>
+
+      <section class="auto-log-section">
+        <div class="auto-section-head">
+          <div><span class="section-kicker">AUTOPILOT LOG</span><h3>自动交易记录</h3></div>
+          <span class="auto-live-dot"><i></i>LOCAL LOOP</span>
+        </div>
+        <div class="auto-logs" id="autoLogs"></div>
+      </section>
+
+      <section class="auto-config-note">
+        <svg class="icon"><use href="#i-shield"></use></svg>
+        <div>
+          <b>云端只负责分析，服务端负责风控与执行</b>
+          <p>DeepSeek 返回结构化 JSON，不直接下单。每个动作仍经过白名单、名义价值、杠杆、止损、日亏损和一次性票据校验。分析会把持仓与余额摘要发送到 DeepSeek（不发送 API Key）。配置：<code>ai.api_key</code> + <code>ai.enabled=true</code> + <code>ai.ack=I_ACCEPT_AUTOMATED_RISK</code>。</p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div class="settings-backdrop" id="settingsBackdrop" hidden></div>
+  <aside class="settings-sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+    <header class="settings-head">
+      <div>
+        <span class="section-kicker">SYSTEM CONFIG · .ENV</span>
+        <h2 id="settingsTitle">系统设置</h2>
+      </div>
+      <button class="trade-close" id="settingsClose" type="button" aria-label="关闭系统设置">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </header>
+    <div class="settings-scroll">
+      <div class="settings-notice" id="settingsNotice">
+        <svg class="icon"><use href="#i-shield"></use></svg>
+        <span>修改会写入服务端 .env，重启 NEXUS 后生效。API Secret 不会读回浏览器。</span>
+      </div>
+
+      <section class="settings-section">
+        <div class="settings-section-head"><div><span class="section-kicker">INTERFACE</span><h3>声音与界面</h3></div></div>
+        <label class="settings-check">
+          <input id="settingsSound" type="checkbox">
+          <span><b>开平仓声音提示</b><em>开仓上行双音，平仓下行双音；立即生效</em></span>
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head"><div><span class="section-kicker">BINANCE USDⓈ-M</span><h3>交易模式与 API</h3></div><span class="settings-pill" id="settingsFuturesStatus">—</span></div>
+        <div class="settings-grid">
+          <label class="settings-field"><span>交易模式</span>
+            <select id="settingsMode">
+              <option value="testnet">测试网 TESTNET</option>
+              <option value="live">实盘 LIVE</option>
+              <option value="off">关闭合约模块 OFF</option>
+            </select>
+          </label>
+          <label class="settings-field settings-wide"><span>交易白名单</span><input id="settingsAllowedSymbols" type="text" spellcheck="false" placeholder="BTCUSDT,ETHUSDT,..."></label>
+          <label class="settings-field"><span>测试网 API Key</span><input id="settingsTestnetKey" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+          <label class="settings-field"><span>测试网 API Secret</span><input id="settingsTestnetSecret" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+          <label class="settings-field"><span>实盘 API Key</span><input id="settingsLiveKey" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+          <label class="settings-field"><span>实盘 API Secret</span><input id="settingsLiveSecret" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+        </div>
+        <div class="settings-checks">
+          <label class="settings-check compact"><input id="settingsLiveAck" type="checkbox"><span><b>实盘风险确认</b><em>勾选后才能保存 LIVE 模式</em></span></label>
+          <span class="settings-key-status" id="settingsKeyStatus">—</span>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head"><div><span class="section-kicker">RISK LIMITS</span><h3>合约风控上限</h3></div></div>
+        <div class="settings-grid settings-grid-3">
+          <label class="settings-field"><span>单笔名义上限 USDT</span><input id="settingsMaxNotional" type="number" min="5" step="1"></label>
+          <label class="settings-field"><span>最大杠杆 x</span><input id="settingsMaxLeverage" type="number" min="1" max="50" step="1"></label>
+          <label class="settings-field"><span>最大保证金 USDT</span><input id="settingsMaxMargin" type="number" min="5" step="1"></label>
+          <label class="settings-field"><span>单笔最大风险 USDT</span><input id="settingsMaxRisk" type="number" min="0.1" step="0.1"></label>
+          <label class="settings-field"><span>日亏损上限 USDT</span><input id="settingsMaxDailyLoss" type="number" min="1" step="1"></label>
+          <label class="settings-field"><span>最大并发持仓</span><input id="settingsMaxOpenPositions" type="number" min="1" max="10" step="1"></label>
+          <label class="settings-field"><span>最大止损距离 %</span><input id="settingsMaxStopDistancePct" type="number" min="0.1" max="30" step="0.1"></label>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head"><div><span class="section-kicker">DEEPSEEK</span><h3>云端模型与自动交易</h3></div><span class="settings-pill" id="settingsDeepseekStatus">—</span></div>
+        <div class="settings-grid">
+          <label class="settings-field"><span>DeepSeek API Key</span><input id="settingsDeepseekKey" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+          <label class="settings-field"><span>模型</span><input id="settingsDeepseekModel" type="text" spellcheck="false" placeholder="deepseek-chat"></label>
+          <label class="settings-field"><span>分析间隔 秒</span><input id="settingsAutoInterval" type="number" min="120" max="3600" step="10"></label>
+          <label class="settings-field"><span>扫描周期</span><select id="settingsAnalysisInterval"><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1H</option><option value="4h">4H</option></select></label>
+          <label class="settings-field"><span>自动单笔保证金 USDT</span><input id="settingsAutoMaxMargin" type="number" min="5" step="1"></label>
+          <label class="settings-field"><span>自动最大杠杆 x</span><input id="settingsAutoMaxLeverage" type="number" min="1" max="50" step="1"></label>
+          <label class="settings-field"><span>最低置信度 %</span><input id="settingsAutoMinConfidence" type="number" min="50" max="100" step="1"></label>
+          <label class="settings-field"><span>每日自动开仓上限</span><input id="settingsAutoMaxTrades" type="number" min="1" max="500" step="1"></label>
+        </div>
+        <div class="settings-checks">
+          <label class="settings-check compact"><input id="settingsAutoEnabled" type="checkbox"><span><b>启用 AUTOPILOT</b><em>保存后仍需在 AI 自动面板手动启动</em></span></label>
+          <label class="settings-check compact"><input id="settingsAutoAck" type="checkbox"><span><b>自动交易风险确认</b><em>允许自动开平仓</em></span></label>
+          <label class="settings-check compact"><input id="settingsAdjustProtection" type="checkbox"><span><b>AI 调整保护单</b><em>自动仓位允许收紧止损/更新止盈</em></span></label>
+          <label class="settings-check compact"><input id="settingsAdjustManualProtection" type="checkbox"><span><b>允许调整手动仓位</b><em>仅在你明确同意时开启</em></span></label>
+          <label class="settings-check compact"><input id="settingsAutoStartOnBoot" type="checkbox"><span><b>云服开机自动启动</b><em>仅 node server.js 生效，需重启</em></span></label>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-head"><div><span class="section-kicker">MONITORING</span><h3>心跳与告警</h3></div></div>
+        <div class="settings-grid">
+          <label class="settings-field settings-wide"><span>心跳 URL <em>留空保持不变</em></span><input id="settingsHeartbeatUrl" type="url" placeholder="https://..."></label>
+          <label class="settings-field"><span>心跳方法</span><select id="settingsHeartbeatMethod"><option value="POST">POST</option><option value="GET">GET</option></select></label>
+          <label class="settings-field"><span>心跳间隔 秒</span><input id="settingsHeartbeatInterval" type="number" min="15" max="3600" step="5"></label>
+          <label class="settings-field settings-wide"><span>告警 Webhook <em>留空保持不变</em></span><input id="settingsWebhookUrl" type="url" placeholder="https://..."></label>
+          <label class="settings-field"><span>Webhook 格式</span><select id="settingsWebhookFormat"><option value="generic">Generic</option><option value="slack">Slack</option><option value="discord">Discord</option></select></label>
+          <label class="settings-field"><span>远程熔断 Token <em>至少 16 位</em></span><input id="settingsRemoteToken" type="password" autocomplete="off" placeholder="留空保持现有"></label>
+        </div>
+      </section>
+
+      <p class="settings-error" id="settingsError" hidden></p>
+      <div class="settings-footer">
+        <span><code>.env</code> <b id="settingsEnvPath">—</b> · 保存后需重启</span>
+        <div>
+          <button class="settings-reset" id="settingsReset" type="button">填入默认值</button>
+          <button class="settings-save" id="settingsSave" type="button">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="confirm-layer" id="confirmLayer" hidden>
+    <div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <span class="section-kicker">CONFIRM ACTION</span>
+      <h3 id="confirmTitle">确认操作</h3>
+      <p id="confirmBody"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirmCancel">取消</button>
+        <button type="button" id="confirmAccept">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./config.js"></script>
+  <script src="./auth.js"></script>
+</body>
+</html>
