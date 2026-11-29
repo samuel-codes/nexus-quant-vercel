@@ -20,4 +20,4 @@ Vercel project settings: Root Directory = this directory, Framework = Other, Bui
 
 Deployment: client `https://nexus.apollobots.io`, API `https://nexusapi.apollobots.io`.
 
-Full guide: `DEPLOY-VERCEL-UBUNTU.md` in the server release.
+Full guide: `DEPLOY-UBUNTU.md` in `nexus-quant-server/bin/`.
