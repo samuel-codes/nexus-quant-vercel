@@ -1613,8 +1613,9 @@ function renderAIStatus() {
   toggle.textContent = auto.running ? '停止自动交易' : '启动自动交易';
   $('#autoRunOnce').disabled = !auto.running || autoState.busy;
   $('#autoSync').disabled = autoState.busy || !autoState.status?.futures?.configured;
+  $('#autoRefresh').disabled = autoState.busy || !autoState.status?.futures?.configured;
   const openAutoPositions = (auto.positions || []).filter((position) => position.status === 'open').length;
-  $('#autoPanic').disabled = autoState.busy || !autoState.status?.futures?.configured || (!auto.running && openAutoPositions === 0);
+  $('#autoPanic').disabled = !autoState.status?.futures?.configured || (!auto.running && openAutoPositions === 0);
   $('#autoAnalyze').disabled = !deepseek.configured || autoState.analyzing;
   $('#autoAnalyze').querySelector('span').textContent = autoState.analyzing ? '分析中…' : '立即分析';
 
@@ -1757,8 +1758,31 @@ async function runAutopilotOnce() {
   }
 }
 
+async function refreshExchangeState() {
+  if (autoState.busy) {
+    showToast('正在执行其他操作，请稍后再试');
+    return;
+  }
+  autoState.busy = true;
+  renderAIStatus();
+  try {
+    const status = await apiPost('/api/auto/refresh', { confirmation: 'REFRESH_EXCHANGE_STATE' });
+    autoState.status = status;
+    renderAIStatus();
+    showToast('交易所持仓与挂单已刷新');
+  } catch (error) {
+    showToast(`刷新失败：${error.message}`);
+  } finally {
+    autoState.busy = false;
+    renderAIStatus();
+  }
+}
+
 async function syncAutoPositions() {
-  if (autoState.busy) return;
+  if (autoState.busy) {
+    showToast('正在执行其他操作，请稍后再试');
+    return;
+  }
   const accepted = await askConfirm({
     title: '同步账户持仓到自动仓位',
     body: '将把当前账户中尚未被跟踪的持仓标记为 NEXUS 自动管理。同步后 AUTOPILOT 可能在后续轮次自动平仓这些仓位。只应在确认这些仓位由你本人开立、并希望交给自动系统管理时执行。'
@@ -1779,7 +1803,6 @@ async function syncAutoPositions() {
 }
 
 async function panicAutopilot() {
-  if (autoState.busy) return;
   const auto = autoState.status?.auto;
   if (!auto) return;
   const accepted = await askConfirm({
@@ -1865,6 +1888,7 @@ function bindAIEvents() {
   $('#autoToggle').addEventListener('click', toggleAutopilot);
   $('#autoRunOnce').addEventListener('click', runAutopilotOnce);
   $('#autoSync').addEventListener('click', syncAutoPositions);
+  $('#autoRefresh').addEventListener('click', refreshExchangeState);
   $('#autoPanic').addEventListener('click', panicAutopilot);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && autoState.open) loadAIStatus({ force: true, quiet: true });
