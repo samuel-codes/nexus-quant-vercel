@@ -1489,16 +1489,37 @@ function renderAIPositions(status) {
   const positions = (status?.auto?.positions || []).filter((position) => position.status === 'open');
   $('#autoPositionCount').textContent = String(positions.length);
   const list = $('#autoPositionList');
+
+  const exchange = status?.futures || {};
+  const exchangePositions = exchange.positions || [];
+  const protectiveOrders = exchange.protectiveOrders || [];
+  const openOrders = Number(exchange.openOrdersCount) || protectiveOrders.length;
+  const tracked = new Set();
+  positions.forEach((position) => {
+    tracked.add(`${position.symbol}:${position.positionSide || position.side}`);
+    tracked.add(`${position.symbol}:${position.side}`);
+  });
+  const untracked = exchangePositions.filter((position) => (
+    !tracked.has(`${position.symbol}:${position.positionSide || position.side}`)
+    && !tracked.has(`${position.symbol}:${position.side}`)
+  ));
+  const untrackedLabels = untracked.slice(0, 3).map((position) => `${position.symbol} ${position.side}`).join('、');
+  const exchangeNote = (exchangePositions.length || protectiveOrders.length)
+    ? `<div class="auto-empty small auto-exchange-note">
+        <span>EXCHANGE · ${exchangePositions.length} POS · ${openOrders} ORDERS</span>
+        <p>交易所有 ${exchangePositions.length} 个持仓、${openOrders} 张挂单（含 ${protectiveOrders.length} 张止盈/止损）${untracked.length ? `；${escapeHTML(untrackedLabels)}${untracked.length > 3 ? ' 等' : ''} 未被 AUTOPILOT 跟踪，只读` : ''}。</p>
+      </div>`
+    : '';
+
   if (!positions.length) {
     list.innerHTML = `
       <div class="auto-empty small">
         <span>NO AUTO POSITION</span>
         <p>自动模型尚未持有仓位；手动仓位不会被自动平仓。</p>
-      </div>
-    `;
+      </div>${exchangeNote}`;
     return;
   }
-  list.innerHTML = positions.map((position) => {
+  list.innerHTML = exchangeNote + positions.map((position) => {
     const current = position.current;
     const pnl = Number(current?.unrealizedProfit);
     const pnlClass = Number.isFinite(pnl) ? (pnl >= 0 ? 'positive' : 'negative') : '';
@@ -1510,6 +1531,8 @@ function renderAIPositions(status) {
     const sourceBadge = position.syncedFromAccount
       ? ' · SYNCED'
       : (position.recoveredFromAudit ? ' · RECOVERED' : '');
+    const stopLabel = position.stopLossFromExchange ? '止损 · 挂单' : '止损';
+    const takeProfitLabel = position.takeProfitFromExchange ? '止盈 · 挂单' : '止盈';
     return `
       <div class="auto-pos-card">
         <div class="auto-pos-top">
@@ -1520,8 +1543,8 @@ function renderAIPositions(status) {
         <div class="auto-pos-stats">
           <div><span>入场</span><b>${fmtPrice(position.entryPrice)}</b></div>
           <div><span>标记</span><b>${fmtPrice(current?.markPrice ?? position.entryPrice)}</b></div>
-          <div><span>止损</span><b>${fmtPrice(position.stopLoss)}</b></div>
-          <div><span>止盈</span><b>${fmtPrice(position.takeProfit)}</b></div>
+          <div><span>${stopLabel}</span><b>${fmtPrice(position.stopLoss)}</b></div>
+          <div><span>${takeProfitLabel}</span><b>${fmtPrice(position.takeProfit)}</b></div>
           <div><span>置信度</span><b>${escapeHTML(confidenceText)}</b></div>
           <div><span>未实现</span><b class="${pnlClass}">${Number.isFinite(pnl) ? `${pnl >= 0 ? '+' : ''}${fmtPrice(pnl)}` : '—'}</b></div>
         </div>
@@ -1793,7 +1816,7 @@ function scheduleAIPoll() {
     if (!autoState.open) return;
     await loadAIStatus({ force: true, quiet: true });
     scheduleAIPoll();
-  }, 12000);
+  }, 5000);
 }
 
 async function openAutoSheet() {
@@ -1843,6 +1866,9 @@ function bindAIEvents() {
   $('#autoRunOnce').addEventListener('click', runAutopilotOnce);
   $('#autoSync').addEventListener('click', syncAutoPositions);
   $('#autoPanic').addEventListener('click', panicAutopilot);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && autoState.open) loadAIStatus({ force: true, quiet: true });
+  });
 }
 
 async function initAI() {
@@ -2132,7 +2158,16 @@ function initTradeSoundEvents() {
   try {
     soundState.source = new EventSource('/api/events');
     soundState.source.onmessage = (event) => {
-      try { handleTradeSoundEvent(JSON.parse(event.data)); } catch {}
+      try {
+        const payload = JSON.parse(event.data);
+        handleTradeSoundEvent(payload);
+        if (payload.type === 'auto_position_closed') {
+          showToast(`云端已同步交易所平仓 · ${payload.symbol || ''} ${payload.reason || ''}`.trim());
+        }
+        if (autoState.open && ['open', 'close', 'auto_position_closed'].includes(payload.type)) {
+          loadAIStatus({ force: true, quiet: true });
+        }
+      } catch {}
     };
     soundState.source.onerror = () => {
       // EventSource reconnects automatically; no user-facing error needed.

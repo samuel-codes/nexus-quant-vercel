@@ -4471,6 +4471,17 @@ html.non-mac-shell .titlebar {
   padding: 10px;
 }
 
+.auto-exchange-note {
+  place-items: start;
+  min-height: 0;
+  margin-bottom: 8px;
+  text-align: left;
+}
+
+.auto-exchange-note p {
+  margin-top: 3px;
+}
+
 .auto-empty span {
   color: #4d5750;
   font-family: var(--mono);
