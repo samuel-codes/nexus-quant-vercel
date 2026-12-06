@@ -431,7 +431,7 @@ function renderMarkets(markets) {
   const list = $('#marketList');
   const visible = markets;
   list.innerHTML = visible.map((market) => `
-    <button class="market-row" data-market="${escapeHTML(market.symbol)}" title="${escapeHTML(market.name)} · RSI ${market.rsi ?? '—'} · ATR ${market.atrPct ?? '—'}%">
+    <button class="market-row" data-market="${escapeHTML(market.symbol)}" title="${escapeHTML(market.name)} · RSI ${market.rsi ?? '—'} · ATR ${market.atrPct ?? '—'}% · 收盘 K 线主动买量占比 ${Number.isFinite(market.takerBuyShare) ? (market.takerBuyShare * 100).toFixed(1) + '%' : '—'}">
       <span class="market-asset">
         ${coinMark(market.mark, market.color)}
         <span class="market-names"><b>${escapeHTML(market.base)}</b><span>${escapeHTML(market.name)}</span></span>
@@ -450,7 +450,10 @@ function renderMarkets(markets) {
     .filter((market) => market.symbol !== 'BTCUSDT' && Number.isFinite(market.correlation))
     .map((market) => market.correlation)
     .sort((a, b) => a - b);
-  const median = correlations.length ? correlations[Math.floor(correlations.length / 2)] : null;
+  const middle = Math.floor(correlations.length / 2);
+  const median = correlations.length
+    ? (correlations[middle] + correlations[Math.floor((correlations.length - 1) / 2)]) / 2
+    : null;
   $('#corrMedian').textContent = median === null ? '—' : median.toFixed(2);
 }
 
@@ -976,15 +979,28 @@ function updateTradeCalc() {
   const riskEl = $('#tradeRisk');
   const riskPctEl = $('#tradeRiskPct');
   const feeEl = $('#tradeFee');
-  const risk = mark && Number(quantity) > 0 && Number.isFinite(stop) && stop > 0
-    ? side === 'LONG'
-      ? (mark - stop) * Number(quantity)
-      : (stop - mark) * Number(quantity)
-    : null;
-  const validRisk = Number.isFinite(risk) && risk > 0;
-  riskEl.textContent = validRisk ? `${fmtPrice(risk)} USDT` : '—';
-  riskPctEl.textContent = validRisk && margin > 0 ? `${((risk / margin) * 100).toFixed(2)}%` : '—';
-  feeEl.textContent = notional > 0 ? `${fmtPrice(notional * 0.001)} USDT` : '—';
+  const isLong = side === 'LONG';
+  const tick = Number(rules?.tickSize);
+  let stopTrigger = stop;
+  if (tick > 0) {
+    const ticks = isLong ? Math.floor(stop / tick + 1e-10) : Math.ceil(stop / tick - 1e-10);
+    stopTrigger = ticks * tick;
+  }
+  const feeRate = tradeState.status?.takerFeeRate ?? 0.0005;
+  const slip = tradeState.status?.slippageRate ?? 0.0002;
+  const hasRisk = Number(quantity) > 0 && stopTrigger > 0 && (isLong ? stop < mark : stop > mark)
+    && Number.isFinite(feeRate) && Number.isFinite(slip);
+  if (hasRisk) {
+    const entryFill = mark * (isLong ? 1 + slip : 1 - slip);
+    const stopFill = stopTrigger * (isLong ? 1 - slip : 1 + slip);
+    const fee = (entryFill + stopFill) * Number(quantity) * feeRate;
+    const risk = Math.abs(entryFill - stopFill) * Number(quantity) + fee;
+    riskEl.textContent = `${fmtPrice(risk)} USDT`;
+    riskPctEl.textContent = `${((risk / margin) * 100).toFixed(2)}%`;
+    feeEl.textContent = `${fmtPrice(fee)} USDT`;
+  } else {
+    riskEl.textContent = riskPctEl.textContent = feeEl.textContent = '—';
+  }
 
   const ticketAck = $('#ticketAck');
   if (ticketAck) syncTicketConfirm();
@@ -1247,7 +1263,7 @@ async function closeTradePosition(symbol, positionSide) {
   const status = tradeState.status;
   const accepted = await askConfirm({
     title: `确认平仓 ${symbol}`,
-    body: `将以市价 reduceOnly 平掉 ${symbol} 全部持仓，并先撤销该交易对全部挂单。${status?.live ? '这是实盘操作，将使用真实资金。' : '测试网操作，不涉及真实资金。'}`,
+    body: `将以市价平掉 ${symbol} ${positionSide === 'BOTH' ? '' : positionSide || ''} 持仓。完全平仓后清理对应方向的保护单。${status?.live ? '这是实盘操作，将使用真实资金。' : '测试网操作，不涉及真实资金。'}`,
     accept: '确认市价平仓'
   });
   if (!accepted) return;
@@ -1270,9 +1286,10 @@ async function closeTradePosition(symbol, positionSide) {
     showToast(result.closed ? `已提交 ${symbol} 平仓` : `${symbol} 无持仓`);
     await loadFuturesStatus({ force: true, quiet: true });
   } catch (error) {
-    showTradeResult(false, '平仓失败', error.message);
-    appendLog('RISK', `${symbol} 平仓失败 · ${error.message}`);
-    showToast(`平仓失败：${error.message}`);
+    const title = error.code === 'CLOSE_INCOMPLETE' ? '平仓尚未完成，保护单已保留' : '平仓失败';
+    showTradeResult(false, title, error.message);
+    appendLog('RISK', `${symbol} ${title} · ${error.message}`);
+    showToast(`${title}：${error.message}`);
     await loadFuturesStatus({ force: true, quiet: true });
   } finally {
     tradeState.closing = false;
@@ -1419,8 +1436,8 @@ function renderAIDecision(decision) {
     `;
     return;
   }
-  const riskClass = ['low', 'medium', 'high'].includes(String(decision.risk_level)) ? decision.risk_level : 'medium';
-  const riskLabel = { low: 'LOW RISK', medium: 'MEDIUM RISK', high: 'HIGH RISK' }[riskClass];
+  const riskClass = ['low', 'medium', 'high'].includes(decision.risk_level) ? decision.risk_level : 'unassessed';
+  const riskLabel = { low: 'LOW RISK', medium: 'MEDIUM RISK', high: 'HIGH RISK', unassessed: '未评级' }[riskClass];
   const time = decision.at ? autoTimeLabel(new Date(decision.at).toISOString()) : '—';
   const actions = Array.isArray(decision.actions) && decision.actions.length
     ? decision.actions
@@ -1469,6 +1486,28 @@ function renderAIDecision(decision) {
   const executed = Array.isArray(decision.executed) && decision.executed.length
     ? `<div class="ai-executed">${decision.executed.map((item) => `<span>${escapeHTML(item.type.toUpperCase())} ${escapeHTML(item.symbol)}</span>`).join('')}</div>`
     : '';
+  let news = '';
+  if (decision.news) {
+    const items = decision.news.items || [];
+    const feedStates = { recent_items: '有近期标题', no_recent_items: '近 24 小时无标题', unavailable: '暂不可用', unusable_entries: '缺少有效来源或时间' };
+    const sources = (decision.news.feeds || []).map((feed) =>
+      `${escapeHTML(feed.source)} · ${feedStates[feed.status] || '状态未知'}`
+    ).join('<br>');
+    const previous = body.querySelector('.ai-news');
+    const open = previous?.open && previous.dataset.decision === String(decision.at);
+    news = `<details class="ai-news" data-decision="${Number(decision.at)}" ${open ? 'open' : ''}>
+      <summary>新闻依据（${items.length} 条）</summary>
+      <p>${sources}</p>
+      <ol>${items.map((item) => {
+        const title = escapeHTML(item.title);
+        const link = /^https:\/\//i.test(item.link)
+          ? `<a href="${escapeHTML(item.link)}" target="_blank" rel="noopener noreferrer">${title}</a>`
+          : title;
+        const published = new Date(item.published_at_ms).toLocaleString('zh-CN', { hour12: false });
+        return `<li>${link}<br>${escapeHTML(item.source)} · ${escapeHTML(published)}</li>`;
+      }).join('')}</ol>
+    </details>`;
+  }
 
   body.innerHTML = `
     <div class="ai-decision-top">
@@ -1477,23 +1516,30 @@ function renderAIDecision(decision) {
     </div>
     <p class="ai-market-view">${escapeHTML(decision.market_view || '模型未提供市场判断。')}</p>
     <div class="ai-actions">
-      ${actionCards || '<div class="auto-empty small"><span>NO ACTION</span><p>模型建议观望，本轮没有开平仓动作。</p></div>'}
+      ${actionCards || '<div class="auto-empty small"><span>NO ACTION</span><p>本轮没有开平仓建议。</p></div>'}
     </div>
     ${executed}
     ${reviews}
     ${notes}
+    ${news}
   `;
 }
 
 function renderAIPositions(status) {
-  const positions = (status?.auto?.positions || []).filter((position) => position.status === 'open');
+  const records = status?.auto?.positions || [];
+  const positions = records.filter((position) => position.status === 'open');
+  const pending = records.filter((position) => position.status === 'closed' && position.pendingProtectionCleanup?.length);
+  const cleanupNote = pending.length ? `<div class="auto-empty small auto-exchange-note">
+    <span>保护单撤销待确认</span>
+    <p>${pending.map((position) => escapeHTML(position.symbol + ' ' + position.side)).join('、')} 已平仓，服务端正在核对剩余保护单。</p>
+  </div>` : '';
   $('#autoPositionCount').textContent = String(positions.length);
   const list = $('#autoPositionList');
 
   const exchange = status?.futures || {};
   const exchangePositions = exchange.positions || [];
   const protectiveOrders = exchange.protectiveOrders || [];
-  const openOrders = Number(exchange.openOrdersCount) || protectiveOrders.length;
+  const openOrders = exchange.openOrdersCount ?? protectiveOrders.length;
   const tracked = new Set();
   positions.forEach((position) => {
     tracked.add(`${position.symbol}:${position.positionSide || position.side}`);
@@ -1504,7 +1550,7 @@ function renderAIPositions(status) {
     && !tracked.has(`${position.symbol}:${position.side}`)
   ));
   const untrackedLabels = untracked.slice(0, 3).map((position) => `${position.symbol} ${position.side}`).join('、');
-  const exchangeNote = (exchangePositions.length || protectiveOrders.length)
+  const exchangeNote = (exchangePositions.length || openOrders)
     ? `<div class="auto-empty small auto-exchange-note">
         <span>EXCHANGE · ${exchangePositions.length} POS · ${openOrders} ORDERS</span>
         <p>交易所有 ${exchangePositions.length} 个持仓、${openOrders} 张挂单（含 ${protectiveOrders.length} 张止盈/止损）${untracked.length ? `；${escapeHTML(untrackedLabels)}${untracked.length > 3 ? ' 等' : ''} 未被 AUTOPILOT 跟踪，只读` : ''}。</p>
@@ -1515,11 +1561,11 @@ function renderAIPositions(status) {
     list.innerHTML = `
       <div class="auto-empty small">
         <span>NO AUTO POSITION</span>
-        <p>自动模型尚未持有仓位；手动仓位不会被自动平仓。</p>
-      </div>${exchangeNote}`;
+        <p>当前没有自动管理的持仓。</p>
+      </div>${cleanupNote}${exchangeNote}`;
     return;
   }
-  list.innerHTML = exchangeNote + positions.map((position) => {
+  list.innerHTML = cleanupNote + exchangeNote + positions.map((position) => {
     const current = position.current;
     const pnl = Number(current?.unrealizedProfit);
     const pnlClass = Number.isFinite(pnl) ? (pnl >= 0 ? 'positive' : 'negative') : '';
@@ -1538,11 +1584,11 @@ function renderAIPositions(status) {
         <div class="auto-pos-top">
           <span class="ticket-side ${position.side === 'SHORT' ? 'short' : ''}">${escapeHTML(position.side || '—')}</span>
           <strong>${escapeHTML(position.symbol)}</strong>
-          <span>${Number(position.leverage || 0)}x · ${escapeHTML(position.status)}${sourceBadge}</span>
+          <span>${Number(position.leverage || 0)}x · ${current ? '持仓中' : '等待交易所核对'}${sourceBadge}</span>
         </div>
         <div class="auto-pos-stats">
           <div><span>入场</span><b>${fmtPrice(position.entryPrice)}</b></div>
-          <div><span>标记</span><b>${fmtPrice(current?.markPrice ?? position.entryPrice)}</b></div>
+          <div><span>标记</span><b>${fmtPrice(current?.markPrice)}</b></div>
           <div><span>${stopLabel}</span><b>${fmtPrice(position.stopLoss)}</b></div>
           <div><span>${takeProfitLabel}</span><b>${fmtPrice(position.takeProfit)}</b></div>
           <div><span>置信度</span><b>${escapeHTML(confidenceText)}</b></div>
@@ -2186,10 +2232,11 @@ function initTradeSoundEvents() {
         const payload = JSON.parse(event.data);
         handleTradeSoundEvent(payload);
         if (payload.type === 'auto_position_closed') {
-          showToast(`云端已同步交易所平仓 · ${payload.symbol || ''} ${payload.reason || ''}`.trim());
+          const reason = { stop_loss: '止损', take_profit: '止盈' }[payload.reason] || '交易所平仓';
+          showToast(`自动仓位已关闭 · ${payload.symbol || ''} · ${reason}`);
         }
-        if (autoState.open && ['open', 'close', 'auto_position_closed'].includes(payload.type)) {
-          loadAIStatus({ force: true, quiet: true });
+        if (['open', 'close', 'auto_position_closed', 'auto_protection_cleaned'].includes(payload.type)) {
+          refreshPositionPanels();
         }
       } catch {}
     };
@@ -2198,6 +2245,18 @@ function initTradeSoundEvents() {
     };
   } catch {
     soundState.source = null;
+  }
+}
+
+// An event can arrive while an older status request is in flight. Wait for
+// that response before fetching so it cannot overwrite the post-fill state.
+async function refreshPositionPanels() {
+  if (autoState.open) {
+    if (autoState.loading) await autoState.loadPromise;
+    if (autoState.open) await loadAIStatus({ force: true });
+  } else if (tradeState.open) {
+    if (tradeState.statusLoading) await tradeState.statusPromise;
+    if (tradeState.open) await loadFuturesStatus({ force: true });
   }
 }
 

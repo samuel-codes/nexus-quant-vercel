@@ -4720,6 +4720,18 @@ html.non-mac-shell .titlebar {
   letter-spacing: 0.06em;
 }
 
+.ai-news {
+  margin-top: 8px;
+  line-height: 1.55;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ai-news summary { cursor: pointer; }
+.ai-news ol { padding-left: 1.5em; }
+.ai-news li + li { margin-top: 5px; }
+.ai-news a { color: inherit; text-decoration: underline; }
+
 .auto-control-status {
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
