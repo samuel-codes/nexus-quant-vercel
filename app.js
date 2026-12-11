@@ -1445,14 +1445,21 @@ function renderAIDecision(decision) {
   const actionCards = actions.map((action) => {
     const type = action.action || 'hold';
     const side = action.position_side || action.side || 'NONE';
+    const typeClass = ['open', 'close', 'add', 'reduce'].includes(type) ? type : '';
     const meta = [];
     if (action.margin_usdt != null) meta.push(`保证金 <b>${action.margin_usdt} USDT</b>`);
     if (action.leverage != null) meta.push(`杠杆 <b>${action.leverage}x</b>`);
     if (action.stop_loss != null) meta.push(`止损 <b>${fmtPrice(action.stop_loss)}</b>`);
     if (action.take_profit != null) meta.push(`止盈 <b>${fmtPrice(action.take_profit)}</b>`);
     if (action.position_side) meta.push(`持仓方向 <b>${escapeHTML(action.position_side)}</b>`);
+    if ((type === 'add' || type === 'reduce') && action.quantity_pct != null) {
+      const pct = Number(action.quantity_pct);
+      if (Number.isFinite(pct) && pct > 0) {
+        meta.push(`${type === 'add' ? '加仓比例' : '减仓比例'} <b>${(pct * 100).toFixed(0)}%</b>`);
+      }
+    }
     return `
-      <div class="ai-action-card ${type === 'close' ? 'close' : type === 'open' ? 'open' : ''}">
+      <div class="ai-action-card ${typeClass}">
         <div class="ai-action-head">
           <span class="ai-action-type">${escapeHTML(type.toUpperCase())}</span>
           <strong>${escapeHTML(action.symbol || '—')}</strong>
@@ -1484,7 +1491,12 @@ function renderAIDecision(decision) {
     : '';
 
   const executed = Array.isArray(decision.executed) && decision.executed.length
-    ? `<div class="ai-executed">${decision.executed.map((item) => `<span>${escapeHTML(item.type.toUpperCase())} ${escapeHTML(item.symbol)}</span>`).join('')}</div>`
+    ? `<div class="ai-executed">${decision.executed.map((item) => {
+        let detail = '';
+        if (item.type === 'add' && item.quantity) detail = ` +${item.quantity}`;
+        if (item.type === 'reduce' && item.quantity) detail = ` -${item.quantity}`;
+        return `<span>${escapeHTML(item.type.toUpperCase())} ${escapeHTML(item.symbol)}${escapeHTML(detail)}</span>`;
+      }).join('')}</div>`
     : '';
   let news = '';
   if (decision.news) {
@@ -1587,12 +1599,15 @@ function renderAIPositions(status) {
           <span>${Number(position.leverage || 0)}x · ${current ? '持仓中' : '等待交易所核对'}${sourceBadge}</span>
         </div>
         <div class="auto-pos-stats">
-          <div><span>入场</span><b>${fmtPrice(position.entryPrice)}</b></div>
+          <div><span>均价</span><b>${fmtPrice(position.entryPrice)}</b></div>
+          <div><span>数量</span><b>${escapeHTML(position.quantity || current?.amount || '—')}</b></div>
           <div><span>标记</span><b>${fmtPrice(current?.markPrice)}</b></div>
           <div><span>${stopLabel}</span><b>${fmtPrice(position.stopLoss)}</b></div>
           <div><span>${takeProfitLabel}</span><b>${fmtPrice(position.takeProfit)}</b></div>
+          <div><span>加仓次数</span><b>${Number(position.addCount || 0)}</b></div>
           <div><span>置信度</span><b>${escapeHTML(confidenceText)}</b></div>
           <div><span>未实现</span><b class="${pnlClass}">${Number.isFinite(pnl) ? `${pnl >= 0 ? '+' : ''}${fmtPrice(pnl)}` : '—'}</b></div>
+          <div><span>已实现(毛)</span><b class="${Number(position.realizedPnl || 0) >= 0 ? 'positive' : 'negative'}">${Number.isFinite(Number(position.realizedPnl)) ? `${Number(position.realizedPnl) >= 0 ? '+' : ''}${fmtPrice(position.realizedPnl)}` : '—'}</b></div>
         </div>
       </div>
     `;
@@ -1642,6 +1657,12 @@ function renderAIStatus() {
   $('#autoMaxLeverage').textContent = `${limits.maxLeverage ?? '—'}x`;
   $('#autoMinConfidence').textContent = `${limits.minConfidence ?? '—'}%`;
   $('#autoMaxActions').textContent = `${limits.maxActionsPerCycle ?? '—'}`;
+  const addOn = deepseek.addEnabled === true;
+  const reduceOn = deepseek.reduceEnabled === true;
+  $('#autoPositionMgmt').textContent = `${addOn ? '加仓 ON' : '加仓 OFF'} · ${reduceOn ? '减仓 ON' : '减仓 OFF'}`;
+  const addPct = Number(deepseek.maxAddSizePct);
+  const reducePct = Number(deepseek.maxReduceSizePct);
+  $('#autoAdjustLimits').textContent = `${Number.isFinite(addPct) ? `${(addPct * 100).toFixed(0)}%` : '—'} / ${Number.isFinite(reducePct) ? `${(reducePct * 100).toFixed(0)}%` : '—'}`;
 
   const controlState = $('#autoControlState');
   controlState.textContent = auto.running ? 'RUNNING' : auto.enabled ? 'ARMED' : 'OFF';

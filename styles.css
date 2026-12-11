@@ -4564,6 +4564,16 @@ html.non-mac-shell .titlebar {
   background: rgba(255, 136, 119, 0.025);
 }
 
+.ai-action-card.add {
+  border-color: rgba(114, 203, 255, 0.16);
+  background: rgba(114, 203, 255, 0.025);
+}
+
+.ai-action-card.reduce {
+  border-color: rgba(255, 188, 105, 0.16);
+  background: rgba(255, 188, 105, 0.025);
+}
+
 .ai-action-head {
   display: flex;
   align-items: center;
@@ -4583,6 +4593,16 @@ html.non-mac-shell .titlebar {
 .ai-action-card.close .ai-action-type {
   color: var(--coral);
   background: rgba(255, 136, 119, 0.08);
+}
+
+.ai-action-card.add .ai-action-type {
+  color: #8fd3ff;
+  background: rgba(114, 203, 255, 0.08);
+}
+
+.ai-action-card.reduce .ai-action-type {
+  color: #ffc16b;
+  background: rgba(255, 188, 105, 0.08);
 }
 
 .ai-action-head strong {
@@ -4608,6 +4628,14 @@ html.non-mac-shell .titlebar {
 
 .ai-action-card.close .ai-action-head em {
   color: var(--coral);
+}
+
+.ai-action-card.add .ai-action-head em {
+  color: #8fd3ff;
+}
+
+.ai-action-card.reduce .ai-action-head em {
+  color: #ffc16b;
 }
 
 .ai-action-rationale {
@@ -4909,8 +4937,8 @@ html.non-mac-shell .titlebar {
 
 .auto-pos-stats {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 6px;
   margin-top: 6px;
 }
 
