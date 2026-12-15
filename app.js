@@ -1751,6 +1751,8 @@ function renderAIStatus() {
   const limits = auto.limits || {};
   $('#autoMaxMargin').textContent = `${limits.maxMargin ?? '—'} USDT`;
   $('#autoMaxLeverage').textContent = `${limits.maxLeverage ?? '—'}x`;
+  $('#autoHighRiskMargin').textContent = `${limits.highRiskMaxMargin ?? '—'} USDT`;
+  $('#autoHighRiskLeverage').textContent = `${limits.highRiskMaxLeverage ?? '—'}x`;
   $('#autoMinConfidence').textContent = `${limits.minConfidence ?? '—'}%`;
   $('#autoMaxActions').textContent = `${limits.maxActionsPerCycle ?? '—'}`;
   const addOn = deepseek.addEnabled === true;
