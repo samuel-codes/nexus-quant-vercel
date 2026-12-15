@@ -68,6 +68,73 @@ function fmtPct(value, signed = true) {
   return `${signed && number > 0 ? '+' : ''}${number.toFixed(2)}%`;
 }
 
+function fmtUSDT(value, digits = 2) {
+  if (value === null || value === undefined || value === '') return '—';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '—';
+  return number.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  });
+}
+
+function fmtSigned(value, digits = 4) {
+  if (value === null || value === undefined || value === '') return '—';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '—';
+  return `${number > 0 ? '+' : ''}${number.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  })}`;
+}
+
+function signClass(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number === 0) return '';
+  return number > 0 ? 'positive' : 'negative';
+}
+
+function marginModeLabel(value) {
+  const mode = String(value || '').toUpperCase();
+  if (mode === 'ISOLATED') return '逐仓';
+  if (mode === 'CROSS' || mode === 'CROSSED') return '全仓';
+  return '';
+}
+
+function positionDisplayMetrics(position, current) {
+  const source = current || position || {};
+  const entry = Number(source.entryPrice ?? position?.entryPrice);
+  const mark = Number(source.markPrice ?? position?.markPrice);
+  const amount = Math.abs(Number(source.amount ?? position?.quantity));
+  const leverage = Number(source.leverage ?? position?.leverage);
+  const notionalRaw = Number(source.notional);
+  const notional = Number.isFinite(notionalRaw) && notionalRaw > 0
+    ? notionalRaw
+    : (Number.isFinite(amount) && Number.isFinite(mark) ? amount * mark : Number(position?.notional));
+  const isolated = Number(source.isolatedWallet);
+  let margin = Number.isFinite(isolated) && isolated > 0 ? isolated : NaN;
+  if (!Number.isFinite(margin) && Number.isFinite(notional) && leverage > 0) margin = notional / leverage;
+  if (!Number.isFinite(margin)) {
+    const fallbackMargin = Number(position?.marginUsdt);
+    if (Number.isFinite(fallbackMargin) && fallbackMargin > 0) margin = fallbackMargin;
+  }
+  const pnl = Number(source.unrealizedProfit ?? position?.unrealizedProfit);
+  const roi = Number.isFinite(pnl) && Number.isFinite(margin) && margin > 0
+    ? (pnl / margin) * 100
+    : NaN;
+  return {
+    entry,
+    mark,
+    amount,
+    leverage,
+    notional,
+    margin,
+    pnl,
+    roi,
+    marginMode: marginModeLabel(source.marginType ?? position?.marginType)
+  };
+}
+
 function fmtCompact(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
@@ -1032,20 +1099,31 @@ function renderTradePositions() {
     return;
   }
   list.innerHTML = positions.map((position) => {
-    const pnl = Number(position.unrealizedProfit);
+    const metrics = positionDisplayMetrics(position);
+    const pnlClass = signClass(metrics.pnl);
+    const roiClass = signClass(metrics.roi);
+    const headerTags = [
+      Number.isFinite(metrics.leverage) && metrics.leverage > 0 ? `${metrics.leverage}x` : '',
+      metrics.marginMode
+    ].filter(Boolean).join(' · ');
     return `
       <div class="trade-position-card">
         <div class="trade-position-top">
           <span class="ticket-side ${position.side === 'SHORT' ? 'short' : ''}">${position.side}</span>
           <strong>${escapeHTML(position.symbol)}</strong>
-          <span class="trade-type-label">${position.leverage}x · ${escapeHTML(position.marginType || '')}</span>
+          <span class="trade-type-label">${escapeHTML(headerTags)}</span>
           <button class="position-close" type="button" data-close-symbol="${escapeHTML(position.symbol)}" data-close-side="${escapeHTML(position.positionSide || (position.side === 'SHORT' ? 'SHORT' : 'LONG'))}">市价平仓</button>
         </div>
+        <div class="trade-position-summary">
+          <div><span>未实现盈亏 (USDT)</span><b class="${pnlClass}">${fmtSigned(metrics.pnl)}</b></div>
+          <div><span>投资回报率</span><b class="${roiClass}">${fmtPct(metrics.roi)}</b></div>
+        </div>
         <div class="trade-position-stats">
-          <div><span>数量</span><b>${escapeHTML(position.amount)}</b></div>
-          <div><span>开仓价</span><b>${fmtPrice(position.entryPrice)}</b></div>
-          <div><span>标记价</span><b>${fmtPrice(position.markPrice)}</b></div>
-          <div><span>未实现盈亏</span><b class="${pnl >= 0 ? 'positive' : 'negative'}">${pnl >= 0 ? '+' : ''}${fmtPrice(pnl)}</b></div>
+          <div><span>持仓数量 (USDT)</span><b>${fmtUSDT(metrics.notional)}</b></div>
+          <div><span>保证金 (USDT)</span><b>${fmtUSDT(metrics.margin)}</b></div>
+          <div><span>开仓价格</span><b>${fmtPrice(metrics.entry)}</b></div>
+          <div><span>标记价格</span><b>${fmtPrice(metrics.mark)}</b></div>
+          <div><span>强平价格</span><b>${fmtPrice(position.liquidationPrice)}</b></div>
         </div>
       </div>
     `;
@@ -1579,8 +1657,9 @@ function renderAIPositions(status) {
   }
   list.innerHTML = cleanupNote + exchangeNote + positions.map((position) => {
     const current = position.current;
-    const pnl = Number(current?.unrealizedProfit);
-    const pnlClass = Number.isFinite(pnl) ? (pnl >= 0 ? 'positive' : 'negative') : '';
+    const metrics = positionDisplayMetrics(position, current);
+    const pnlClass = signClass(metrics.pnl);
+    const roiClass = signClass(metrics.roi);
     const confidence = position.confidence;
     const hasConfidence = confidence !== null && confidence !== undefined && confidence !== '';
     const confidenceText = hasConfidence
@@ -1589,25 +1668,42 @@ function renderAIPositions(status) {
     const sourceBadge = position.syncedFromAccount
       ? ' · SYNCED'
       : (position.recoveredFromAudit ? ' · RECOVERED' : '');
-    const stopLabel = position.stopLossFromExchange ? '止损 · 挂单' : '止损';
-    const takeProfitLabel = position.takeProfitFromExchange ? '止盈 · 挂单' : '止盈';
+    const leverageText = Number.isFinite(metrics.leverage) && metrics.leverage > 0
+      ? `${metrics.leverage}x`
+      : '';
+    const headerTags = [
+      leverageText,
+      metrics.marginMode,
+      current ? '持仓中' : '等待交易所核对'
+    ].filter(Boolean).join(' · ');
+    const hasTakeProfit = position.takeProfit !== null && position.takeProfit !== undefined && position.takeProfit !== '';
+    const hasStopLoss = position.stopLoss !== null && position.stopLoss !== undefined && position.stopLoss !== '';
+    const protectionText = (hasTakeProfit || hasStopLoss)
+      ? `${hasTakeProfit ? fmtPrice(position.takeProfit) : '—'} / ${hasStopLoss ? fmtPrice(position.stopLoss) : '—'}`
+      : '—';
+    const realizedRaw = position.realizedPnl;
+    const hasRealized = realizedRaw !== null && realizedRaw !== undefined && realizedRaw !== '' && Number.isFinite(Number(realizedRaw));
+    const realized = hasRealized ? Number(realizedRaw) : NaN;
     return `
       <div class="auto-pos-card">
         <div class="auto-pos-top">
           <span class="ticket-side ${position.side === 'SHORT' ? 'short' : ''}">${escapeHTML(position.side || '—')}</span>
           <strong>${escapeHTML(position.symbol)}</strong>
-          <span>${Number(position.leverage || 0)}x · ${current ? '持仓中' : '等待交易所核对'}${sourceBadge}</span>
+          <span>${escapeHTML(headerTags)}${sourceBadge}</span>
+        </div>
+        <div class="auto-pos-summary">
+          <div><span>未实现盈亏 (USDT)</span><b class="${pnlClass}">${fmtSigned(metrics.pnl)}</b></div>
+          <div><span>投资回报率</span><b class="${roiClass}">${fmtPct(metrics.roi)}</b></div>
         </div>
         <div class="auto-pos-stats">
-          <div><span>均价</span><b>${fmtPrice(position.entryPrice)}</b></div>
-          <div><span>数量</span><b>${escapeHTML(position.quantity || current?.amount || '—')}</b></div>
-          <div><span>标记</span><b>${fmtPrice(current?.markPrice)}</b></div>
-          <div><span>${stopLabel}</span><b>${fmtPrice(position.stopLoss)}</b></div>
-          <div><span>${takeProfitLabel}</span><b>${fmtPrice(position.takeProfit)}</b></div>
-          <div><span>加仓次数</span><b>${Number(position.addCount || 0)}</b></div>
-          <div><span>置信度</span><b>${escapeHTML(confidenceText)}</b></div>
-          <div><span>未实现</span><b class="${pnlClass}">${Number.isFinite(pnl) ? `${pnl >= 0 ? '+' : ''}${fmtPrice(pnl)}` : '—'}</b></div>
-          <div><span>已实现(毛)</span><b class="${Number(position.realizedPnl || 0) >= 0 ? 'positive' : 'negative'}">${Number.isFinite(Number(position.realizedPnl)) ? `${Number(position.realizedPnl) >= 0 ? '+' : ''}${fmtPrice(position.realizedPnl)}` : '—'}</b></div>
+          <div><span>持仓数量 (USDT)</span><b>${fmtUSDT(metrics.notional)}</b></div>
+          <div><span>保证金 (USDT)</span><b>${fmtUSDT(metrics.margin)}</b></div>
+          <div><span>开仓价格</span><b>${fmtPrice(metrics.entry)}</b></div>
+          <div><span>标记价格</span><b>${fmtPrice(metrics.mark)}</b></div>
+          <div><span>强平价格</span><b>${fmtPrice(current?.liquidationPrice)}</b></div>
+          <div><span>仓位止盈/止损</span><b>${protectionText}</b></div>
+          <div><span>已实现盈亏 (USDT)</span><b class="${signClass(realized)}">${hasRealized ? fmtSigned(realized) : '—'}</b></div>
+          <div><span>置信度 / 加仓</span><b>${escapeHTML(confidenceText)} · ${Number(position.addCount || 0)}次</b></div>
         </div>
       </div>
     `;

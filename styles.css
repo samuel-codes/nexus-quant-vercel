@@ -19,6 +19,8 @@
   --mint: #78e3b2;
   --red: #ff7367;
   --green: #8fe388;
+  --binance-green: #0ecb81;
+  --binance-red: #f6465d;
   --mono: "SFMono-Regular", "SF Mono", "Roboto Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
   --radius: 17px;
@@ -3868,6 +3870,16 @@ html.capture-mode *::after {
   font-size: 5.8px;
 }
 
+.trade-position-top .ticket-side {
+  color: var(--binance-green);
+  background: rgba(14, 203, 129, 0.12);
+}
+
+.trade-position-top .ticket-side.short {
+  color: var(--binance-red);
+  background: rgba(246, 70, 93, 0.12);
+}
+
 .trade-position-top .position-close {
   margin-left: auto;
   height: 23px;
@@ -3886,7 +3898,7 @@ html.capture-mode *::after {
 
 .trade-position-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   margin-top: 7px;
 }
@@ -3909,11 +3921,44 @@ html.capture-mode *::after {
 }
 
 .trade-position-stats b.positive {
-  color: var(--green);
+  color: var(--binance-green);
 }
 
 .trade-position-stats b.negative {
-  color: var(--red);
+  color: var(--binance-red);
+}
+
+.trade-position-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.trade-position-summary span {
+  display: block;
+  color: var(--dim);
+  font-size: 5.5px;
+}
+
+.trade-position-summary b {
+  display: block;
+  margin-top: 2px;
+  color: #cfd8cb;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.trade-position-summary b.positive {
+  color: var(--binance-green);
+}
+
+.trade-position-summary b.negative {
+  color: var(--binance-red);
 }
 
 .trade-api-note {
@@ -4921,6 +4966,16 @@ html.non-mac-shell .titlebar {
   font-size: 5.6px;
 }
 
+.auto-pos-top .ticket-side {
+  color: var(--binance-green);
+  background: rgba(14, 203, 129, 0.12);
+}
+
+.auto-pos-top .ticket-side.short {
+  color: var(--binance-red);
+  background: rgba(246, 70, 93, 0.12);
+}
+
 .auto-pos-top strong {
   color: #ccd7c8;
   font-family: var(--mono);
@@ -4935,9 +4990,42 @@ html.non-mac-shell .titlebar {
   font-size: 5.5px;
 }
 
+.auto-pos-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.auto-pos-summary span {
+  display: block;
+  color: #475149;
+  font-size: 5.3px;
+}
+
+.auto-pos-summary b {
+  display: block;
+  margin-top: 2px;
+  color: #cfd8cb;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.auto-pos-summary b.positive {
+  color: var(--binance-green);
+}
+
+.auto-pos-summary b.negative {
+  color: var(--binance-red);
+}
+
 .auto-pos-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px 6px;
   margin-top: 6px;
 }
@@ -4960,11 +5048,11 @@ html.non-mac-shell .titlebar {
 }
 
 .auto-pos-stats b.positive {
-  color: var(--green);
+  color: var(--binance-green);
 }
 
 .auto-pos-stats b.negative {
-  color: var(--red);
+  color: var(--binance-red);
 }
 
 .auto-live-dot {
