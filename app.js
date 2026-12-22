@@ -1487,7 +1487,7 @@ function autoNoticeMarkup(status) {
     return {
       cls: auto.live ? 'danger' : 'ok',
       text: auto.live
-        ? `AUTOPILOT 实盘运行中：${deepseek.model} 每 ${auto.intervalSec} 秒分析一次，使用真实资金。可随时停止，但停止不会自动平仓。`
+        ? `AUTOPILOT 实盘运行中：${deepseek.model} 每 ${auto.intervalSec} 秒分析一次，使用真实资金。可随时停止，停止后不再开新仓，但不会自动平仓，已有自动仓位仍由保护引擎管理。`
         : `AUTOPILOT 测试网运行中：${deepseek.model} 每 ${auto.intervalSec} 秒分析一次，不涉及真实资金。`
     };
   }
@@ -1878,7 +1878,7 @@ async function toggleAutopilot() {
 
   const accepted = await askConfirm({
     title: '停止 AUTOPILOT',
-    body: '停止后不会再有新的自动订单；已有自动仓位会保留保护止损，并且不会被自动平仓。请自行核对并在需要时手动平仓。',
+    body: '停止后不会再有新的自动开仓；已有自动仓位会继续由保护引擎管理移动止损与分批止盈，并且不会被自动平仓。请自行核对并在需要时手动平仓。',
     accept: '停止自动交易'
   });
   if (!accepted) return;
@@ -1887,8 +1887,8 @@ async function toggleAutopilot() {
     const result = await apiPost('/api/auto/stop', { confirmation: 'STOP_AUTOPILOT' });
     autoState.status = result;
     renderAIStatus();
-    appendLog('SYS', 'AUTOPILOT 已停止；已有仓位保留。');
-    showToast('AUTOPILOT 已停止，已有仓位保留');
+    appendLog('SYS', 'AUTOPILOT 已停止；已有自动仓位继续保护。');
+    showToast('AUTOPILOT 已停止，已有自动仓位继续保护');
     await loadAIStatus({ force: true, quiet: true });
   } catch (error) {
     showToast(`停止失败：${error.message}`);
@@ -2354,7 +2354,10 @@ function initTradeSoundEvents() {
           const reason = { stop_loss: '止损', take_profit: '止盈' }[payload.reason] || '交易所平仓';
           showToast(`自动仓位已关闭 · ${payload.symbol || ''} · ${reason}`);
         }
-        if (['open', 'close', 'auto_position_closed', 'auto_protection_cleaned'].includes(payload.type)) {
+        if (payload.type === 'auto_partial_take_profit') {
+          showToast(`交易所分批止盈已成交 · ${payload.symbol || ''}`);
+        }
+        if (['open', 'close', 'auto_position_closed', 'auto_partial_take_profit', 'auto_protection_cleaned'].includes(payload.type)) {
           refreshPositionPanels();
         }
       } catch {}
