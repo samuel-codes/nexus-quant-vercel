@@ -1379,7 +1379,7 @@ function scheduleTradePoll() {
   if (!tradeState.open) return;
   tradeState.statusTimer = setTimeout(async () => {
     if (!tradeState.open) return;
-    await loadFuturesStatus({ force: true, quiet: true });
+    await loadFuturesStatus({ quiet: true });
     scheduleTradePoll();
   }, 12000);
 }
