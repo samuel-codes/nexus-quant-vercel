@@ -12,6 +12,7 @@ const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
 
 const POLL_MS = 15000;
+const INTERVALS = ['5m', '15m', '30m', '1h', '4h'];
 const TONE = {
   violet: '#b9a2ff',
   coral: '#ff8877',
@@ -26,6 +27,8 @@ const STATE_LABEL_SHORT = { trigger: '确认', watch: '观察', scan: '扫描' }
 const state = {
   snapshot: null,
   interval: '5m',
+  intervalTouched: false,
+  intervalSyncTimer: null,
   filter: 'all',
   selectedId: null,
   selectedStrategy: null,
@@ -37,6 +40,42 @@ const state = {
   shownWarning: false,
   lastUpdatedAt: null
 };
+
+function normalizeInterval(value) {
+  const interval = String(value || '').trim().toLowerCase();
+  return INTERVALS.includes(interval) ? interval : '';
+}
+
+function activateIntervalTab(interval) {
+  $$('#intervalTabs button').forEach((button) => {
+    button.classList.toggle('active', button.dataset.interval === interval);
+  });
+}
+
+async function loadConfiguredInterval() {
+  try {
+    const response = await fetch('/api/config', { cache: 'no-store' });
+    if (!response.ok) return '';
+    const payload = await response.json();
+    return normalizeInterval(payload?.config?.ai?.analysisInterval);
+  } catch {
+    return '';
+  }
+}
+
+function syncConfiguredInterval(status) {
+  if (state.intervalTouched) return;
+  const configured = normalizeInterval(status?.deepseek?.analysisInterval);
+  if (!configured || configured === state.interval) return;
+  state.interval = configured;
+  activateIntervalTab(configured);
+  if (state.loading) {
+    clearTimeout(state.intervalSyncTimer);
+    state.intervalSyncTimer = setTimeout(() => syncConfiguredInterval(autoState.status), 250);
+    return;
+  }
+  fetchSnapshot({ force: false });
+}
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -747,7 +786,7 @@ async function handleCommand(raw) {
     appendLog('SIG', `本轮最高分：${top.base} · ${top.strategyName} · ${top.score} 分 · ${top.reason}`);
     return;
   }
-  if (['5m', '15m', '30m', '1h', '4h'].includes(command)) {
+  if (INTERVALS.includes(command)) {
     await setIntervalMode(command);
     appendLog('SYS', `K 线周期已切换为 ${command.toUpperCase()}。`);
     return;
@@ -756,14 +795,14 @@ async function handleCommand(raw) {
 }
 
 async function setIntervalMode(interval) {
-  if (!['5m', '15m', '30m', '1h', '4h'].includes(interval)) return;
-  state.interval = interval;
-  $$('#intervalTabs button').forEach((button) => {
-    button.classList.toggle('active', button.dataset.interval === interval);
-  });
+  const normalized = normalizeInterval(interval);
+  if (!normalized) return;
+  state.interval = normalized;
+  state.intervalTouched = true;
+  activateIntervalTab(normalized);
   state.logs = [];
   renderLogs();
-  appendLog('SYS', `切换周期 ${interval.toUpperCase()}，重新拉取行情与策略快照…`);
+  appendLog('SYS', `切换周期 ${normalized.toUpperCase()}，重新拉取行情与策略快照…`);
   await fetchSnapshot({ force: true });
 }
 
@@ -1799,6 +1838,7 @@ async function loadAIStatus({ force = false, quiet = true } = {}) {
       if (!response.ok || payload.ok === false) throw new Error(payload.error || `HTTP ${response.status}`);
       autoState.status = payload;
       renderAIStatus();
+      syncConfiguredInterval(payload);
       return payload;
     } catch (error) {
       setAutoHeader(autoState.status);
@@ -2203,12 +2243,17 @@ function bindEvents() {
   });
 }
 
-function init() {
+async function init() {
   bindEvents();
   bindTradeEvents();
   bindAIEvents();
   updateClock();
   setInterval(updateClock, 1000);
+  const configuredInterval = await loadConfiguredInterval();
+  if (configuredInterval && !state.intervalTouched) {
+    state.interval = configuredInterval;
+    activateIntervalTab(configuredInterval);
+  }
   fetchSnapshot({ force: false });
   initTrade();
   initTradeSoundEvents();
